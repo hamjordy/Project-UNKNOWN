@@ -108,3 +108,77 @@ def update_task_step(task_id: str, step_id: str, new_step_status: str) -> dict |
             (task_status, json.dumps(task["steps"]), task_id),
         )
         return _task_from_row(conn.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone())
+
+
+def create_memory(memory_id: str, category: str, title: str, content: str, source: str, trust_level: str, tags: list[str]) -> dict:
+    created_at = datetime.now(timezone.utc).isoformat()
+    with _connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS memory_entries (
+                memory_id TEXT PRIMARY KEY,
+                category TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source TEXT NOT NULL,
+                trust_level TEXT NOT NULL,
+                tags_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute(
+            """INSERT INTO memory_entries
+            (memory_id, category, title, content, source, trust_level, tags_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (memory_id, category, title, content, source, trust_level, json.dumps(tags), created_at),
+        )
+        return _memory_from_row(conn.execute(
+            "SELECT * FROM memory_entries WHERE memory_id = ?", (memory_id,)
+        ).fetchone())
+
+
+def _memory_from_row(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    result = dict(row)
+    result["tags"] = json.loads(result.pop("tags_json"))
+    return result
+
+
+def get_memory(memory_id: str) -> dict | None:
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM memory_entries WHERE memory_id = ?", (memory_id,)
+        ).fetchone()
+        return _memory_from_row(row)
+
+
+def search_memories(query: str = "", category: str = "", limit: int = 20) -> list[dict]:
+    clauses = []
+    values: list = []
+    if query:
+        pattern = f"%{query}%"
+        clauses.append("(title LIKE ? OR content LIKE ? OR source LIKE ? OR tags_json LIKE ?)")
+        values.extend([pattern, pattern, pattern, pattern])
+    if category:
+        clauses.append("category = ?")
+        values.append(category)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    with _connect() as conn:
+        # The table is created during app startup; this also supports direct module use.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS memory_entries (
+                memory_id TEXT PRIMARY KEY,
+                category TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source TEXT NOT NULL,
+                trust_level TEXT NOT NULL,
+                tags_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        rows = conn.execute(
+            "SELECT * FROM memory_entries" + where + " ORDER BY created_at DESC LIMIT ?",
+            (*values, limit),
+        ).fetchall()
+        return [_memory_from_row(row) for row in rows]
