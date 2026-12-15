@@ -194,3 +194,43 @@ def search_memories(query: str = "", category: str = "", limit: int = 20) -> lis
             (*values, limit),
         ).fetchall()
         return [_memory_from_row(row) for row in rows]
+
+
+def create_creator_draft(draft_id: str, name: str, purpose: str, files: list[dict]) -> dict:
+    created_at = datetime.now(timezone.utc).isoformat()
+    with _connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS creator_drafts (
+                draft_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                purpose TEXT NOT NULL,
+                files_json TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute(
+            """INSERT INTO creator_drafts
+            (draft_id, name, purpose, files_json, status, created_at)
+            VALUES (?, ?, ?, ?, 'draft', ?)""",
+            (draft_id, name, purpose, json.dumps(files), created_at),
+        )
+        return _creator_from_row(conn.execute(
+            "SELECT * FROM creator_drafts WHERE draft_id = ?", (draft_id,)
+        ).fetchone())
+
+
+def _creator_from_row(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    result = dict(row)
+    result["files"] = json.loads(result.pop("files_json"))
+    return result
+
+
+def get_creator_draft(draft_id: str) -> dict | None:
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM creator_drafts WHERE draft_id = ?", (draft_id,)
+        ).fetchone()
+        return _creator_from_row(row)
