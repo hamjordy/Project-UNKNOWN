@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 
@@ -11,6 +12,9 @@ from .schemas import (
     EventResponse,
     HealthResponse,
     PolicyDecision,
+    AgentResponse,
+    TaskCreate,
+    TaskResponse,
 )
 
 
@@ -48,3 +52,41 @@ def list_events(limit: int = 50):
 @app.post("/policy/evaluate", response_model=PolicyDecision)
 def policy_evaluate(proposal: ActionProposal):
     return evaluate_action(proposal, settings.allow_external_actions)
+
+
+AGENTS = [
+    AgentResponse(agent_id="unknown.core", name="UNKNOWN CORE", purpose="Coördineert taken en bewaakt beleidsgrenzen.", capabilities=["task.orchestration", "policy.check"]),
+    AgentResponse(agent_id="unknown.discovery", name="UNKNOWN DISCOVERY", purpose="Analyseert doelen en structureert onderzoeksvragen.", capabilities=["analysis", "research_planning"]),
+    AgentResponse(agent_id="unknown.lab", name="UNKNOWN LAB", purpose="Ontwerpt testplannen; voert nog geen gegenereerde code uit.", capabilities=["test_planning"]),
+]
+
+
+def _build_plan(objective: str, context: str) -> list[dict]:
+    # Deterministic, auditable starter planner. No model output is executed.
+    return [
+        {"step_id": "understand", "title": "Doel begrijpen", "description": "Leg doel, context en ontbrekende informatie vast.", "status": "pending"},
+        {"step_id": "decompose", "title": "Werk opdelen", "description": "Maak een controleerbare lijst van deelproblemen en afhankelijkheden.", "status": "pending"},
+        {"step_id": "risk_review", "title": "Risico- en beleidscontrole", "description": "Controleer bevoegdheden, externe effecten en benodigde menselijke goedkeuring.", "status": "pending"},
+        {"step_id": "proposal", "title": "Voorstel voorbereiden", "description": "Lever een uitvoerbaar voorstel op ter beoordeling; voer niets extern uit.", "status": "pending"},
+    ]
+
+
+@app.get("/agents", response_model=list[AgentResponse])
+def list_agents():
+    return AGENTS
+
+
+@app.post("/tasks", response_model=TaskResponse)
+def create_task(task: TaskCreate):
+    task_id = str(uuid4())
+    steps = _build_plan(task.objective, task.context)
+    stored = db.create_task(task_id, task.objective, steps)
+    return TaskResponse(**stored)
+
+
+@app.get("/tasks/{task_id}", response_model=TaskResponse)
+def read_task(task_id: str):
+    stored = db.get_task(task_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return TaskResponse(**stored)
