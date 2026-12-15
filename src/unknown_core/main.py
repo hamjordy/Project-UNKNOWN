@@ -34,7 +34,7 @@ from .lab import validate_files as validate_lab_files
 
 from . import evolution_store
 from . import action_engine
-from .action_engine import create_proposal as create_action_proposal, review_proposal as review_action_proposal, execute_proposal as execute_action_proposal
+from .action_engine import create_proposal as create_action_proposal, review_proposal as review_action_record, execute_proposal as execute_action_proposal
 from .action_schemas import ActionProposalCreate, ActionReviewCreate, ActionProposalResponse
 from .evolution import create_proposal as create_evolution_proposal, evaluate as evaluate_evolution, review as review_evolution
 from .evolution_schemas import (
@@ -292,7 +292,7 @@ def read_action_proposal(action_id: str):
 @app.post("/actions/proposals/{action_id}/review", response_model=ActionProposalResponse)
 def review_action_proposal(action_id: str, request: ActionReviewCreate):
     try:
-        action = review_action_proposal(action_id, request.approve)
+        action = review_action_record(action_id, request.approve)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if action is None:
