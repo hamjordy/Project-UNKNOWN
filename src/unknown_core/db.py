@@ -48,6 +48,15 @@ def initialize() -> None:
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS lab_runs (
+                run_id TEXT PRIMARY KEY,
+                draft_id TEXT NOT NULL,
+                result_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS tasks (
                 task_id TEXT PRIMARY KEY,
                 objective TEXT NOT NULL,
@@ -244,3 +253,26 @@ def get_creator_draft(draft_id: str) -> dict | None:
             "SELECT * FROM creator_drafts WHERE draft_id = ?", (draft_id,)
         ).fetchone()
         return _creator_from_row(row)
+
+
+def create_lab_run(run_id: str, draft_id: str, result: dict) -> dict:
+    created_at = datetime.now(timezone.utc).isoformat()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO lab_runs (run_id, draft_id, result_json, created_at) VALUES (?, ?, ?, ?)",
+            (run_id, draft_id, json.dumps(result), created_at),
+        )
+        return _lab_from_row(conn.execute("SELECT * FROM lab_runs WHERE run_id = ?", (run_id,)).fetchone())
+
+
+def _lab_from_row(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    result = dict(row)
+    result.update(json.loads(result.pop("result_json")))
+    return result
+
+
+def get_lab_run(run_id: str) -> dict | None:
+    with _connect() as conn:
+        return _lab_from_row(conn.execute("SELECT * FROM lab_runs WHERE run_id = ?", (run_id,)).fetchone())
