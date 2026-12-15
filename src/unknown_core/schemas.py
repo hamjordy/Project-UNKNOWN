@@ -122,3 +122,23 @@ class MemoryResponse(BaseModel):
     trust_level: Literal["user_provided", "observed", "generated", "external"]
     tags: list[str]
     created_at: datetime
+
+
+class CreatorFile(BaseModel):
+    path: str = Field(min_length=1, max_length=180)
+    content: str = Field(min_length=1, max_length=20000)
+
+
+class CreatorDraftCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    purpose: str = Field(min_length=5, max_length=1000)
+    files: list[CreatorFile] = Field(min_length=1, max_length=10)
+
+
+class CreatorDraftResponse(BaseModel):
+    draft_id: str
+    name: str
+    purpose: str
+    files: list[CreatorFile]
+    status: Literal["draft"] = "draft"
+    created_at: datetime
