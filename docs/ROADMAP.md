@@ -9,10 +9,10 @@
 - [ ] CI verified green
 
 ## Phase 2 — Intelligence orchestration
-- Agent registry and capability manifests
-- Task planner and bounded execution state machine
-- Agent-to-agent message contracts
-- Evaluation harness and traceability
+- [x] Agent registry and capability manifests
+- [x] Deterministic task planner and persisted task state
+- [ ] Agent-to-agent message contracts
+- [ ] Evaluation harness and traceability
 
 ## Phase 3 — Creator and Lab
 - Isolated workspaces and resource limits
