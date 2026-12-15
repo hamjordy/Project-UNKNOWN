@@ -50,3 +50,7 @@ docker compose up -d postgres
 UNKNOWN may autonomously plan, analyze, and run experiments inside explicitly provisioned sandboxes. External communications, purchases, account changes, deletion, publishing, deployments, privileged OS changes, and access to sensitive data require explicit authorization. Model-generated code is untrusted until tested and reviewed.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+
+
+### UNKNOWN LAB
+Stored creator drafts can be checked using non-executing static validators. See [UNKNOWN LAB](docs/LAB.md). Source code is parsed, never run.
