@@ -24,8 +24,11 @@ from .schemas import (
     AIGenerateResponse,
     MemoryCreate,
     MemoryResponse,
+    CreatorDraftCreate,
+    CreatorDraftResponse,
 )
 from .providers import provider, ProviderNotConfigured
+from .creator import validate_draft_files
 
 
 @asynccontextmanager
@@ -160,3 +163,22 @@ def read_memory(memory_id: str):
     if stored is None:
         raise HTTPException(status_code=404, detail="Memory not found")
     return MemoryResponse(**stored)
+
+
+@app.post("/creator/drafts", response_model=CreatorDraftResponse)
+def create_component_draft(request: CreatorDraftCreate):
+    """Store an untrusted source draft for review; never writes or executes files."""
+    try:
+        files = validate_draft_files([item.model_dump() for item in request.files])
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    stored = db.create_creator_draft(str(uuid4()), request.name, request.purpose, files)
+    return CreatorDraftResponse(**stored)
+
+
+@app.get("/creator/drafts/{draft_id}", response_model=CreatorDraftResponse)
+def read_component_draft(draft_id: str):
+    stored = db.get_creator_draft(draft_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Creator draft not found")
+    return CreatorDraftResponse(**stored)
