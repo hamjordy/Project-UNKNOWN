@@ -22,6 +22,8 @@ from .schemas import (
     AIProviderStatus,
     AIGenerateRequest,
     AIGenerateResponse,
+    MemoryCreate,
+    MemoryResponse,
 )
 from .providers import provider, ProviderNotConfigured
 
@@ -133,3 +135,28 @@ async def ai_generate(request: AIGenerateRequest):
 def intelligence_analyze(request: IntelligenceRequest):
     """Analyze an objective and return a proposal; never executes it."""
     return analyze_request(request)
+
+
+@app.post("/memory", response_model=MemoryResponse)
+def create_memory(memory: MemoryCreate):
+    """Persist a sourced memory item. Stored content is not treated as policy."""
+    stored = db.create_memory(
+        str(uuid4()), memory.category, memory.title, memory.content,
+        memory.source, memory.trust_level, memory.tags,
+    )
+    return MemoryResponse(**stored)
+
+
+@app.get("/memory", response_model=list[MemoryResponse])
+def search_memory(q: str = "", category: str = "", limit: int = 20):
+    if len(q) > 200 or len(category) > 80 or not 1 <= limit <= 100:
+        raise HTTPException(status_code=400, detail="Invalid memory search parameters")
+    return [MemoryResponse(**item) for item in db.search_memories(q, category, limit)]
+
+
+@app.get("/memory/{memory_id}", response_model=MemoryResponse)
+def read_memory(memory_id: str):
+    stored = db.get_memory(memory_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return MemoryResponse(**stored)
