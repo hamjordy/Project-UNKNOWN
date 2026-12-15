@@ -1,3 +1,5 @@
+import asyncio
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -19,8 +21,7 @@ def test_provider_is_disabled_by_default():
         settings.ai_provider = old
 
 
-@pytest.mark.asyncio
-async def test_ollama_provider_uses_configured_model(monkeypatch):
+def test_ollama_provider_uses_configured_model(monkeypatch):
     monkeypatch.setattr(settings, "ai_provider", "ollama")
     monkeypatch.setattr(settings, "ai_model", "test-model")
     monkeypatch.setattr(settings, "ai_base_url", "http://ollama.test")
@@ -30,7 +31,7 @@ async def test_ollama_provider_uses_configured_model(monkeypatch):
         assert request.read().decode().find('"test-model"') >= 0
         return httpx.Response(200, json={"response": "  Hallo vanuit lokaal model  "})
 
-    result = await AIProvider(transport=httpx.MockTransport(handler)).generate("Zeg hallo")
+    result = asyncio.run(AIProvider(transport=httpx.MockTransport(handler)).generate("Zeg hallo"))
     assert result == "Hallo vanuit lokaal model"
 
 
