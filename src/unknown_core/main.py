@@ -32,10 +32,18 @@ from .providers import provider, ProviderNotConfigured
 from .creator import validate_draft_files
 from .lab import validate_files as validate_lab_files
 
+from . import evolution_store
+from .evolution import create_proposal as create_evolution_proposal, evaluate as evaluate_evolution, review as review_evolution
+from .evolution_schemas import (
+    EvolutionProposalCreate, EvolutionEvaluationCreate, EvolutionReviewCreate,
+    EvolutionProposalResponse, EvolutionAuditResponse,
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.initialize()
+    evolution_store.initialize()
     yield
 
 
@@ -203,3 +211,52 @@ def read_lab_run(run_id: str):
     if stored is None:
         raise HTTPException(status_code=404, detail="Lab run not found")
     return LabValidationResponse(**stored)
+
+
+@app.post("/evolution/proposals", response_model=EvolutionProposalResponse)
+def submit_evolution_proposal(request: EvolutionProposalCreate):
+    return create_evolution_proposal(request)
+
+
+@app.get("/evolution/proposals", response_model=list[EvolutionProposalResponse])
+def list_evolution_proposals(limit: int = 50):
+    if not 1 <= limit <= 100:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 100")
+    return evolution_store.list_proposals(limit)
+
+
+@app.get("/evolution/proposals/{proposal_id}", response_model=EvolutionProposalResponse)
+def read_evolution_proposal(proposal_id: str):
+    proposal = evolution_store.get_proposal(proposal_id)
+    if proposal is None:
+        raise HTTPException(status_code=404, detail="Evolution proposal not found")
+    return proposal
+
+
+@app.post("/evolution/proposals/{proposal_id}/evaluate", response_model=EvolutionProposalResponse)
+def evaluate_evolution_proposal(proposal_id: str, request: EvolutionEvaluationCreate):
+    try:
+        proposal = evaluate_evolution(proposal_id, request)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if proposal is None:
+        raise HTTPException(status_code=404, detail="Evolution proposal not found")
+    return proposal
+
+
+@app.post("/evolution/proposals/{proposal_id}/review", response_model=EvolutionProposalResponse)
+def review_evolution_proposal(proposal_id: str, request: EvolutionReviewCreate):
+    try:
+        proposal = review_evolution(proposal_id, request.approve)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if proposal is None:
+        raise HTTPException(status_code=404, detail="Evolution proposal not found")
+    return proposal
+
+
+@app.get("/evolution/proposals/{proposal_id}/audit", response_model=list[EvolutionAuditResponse])
+def read_evolution_audit(proposal_id: str):
+    if evolution_store.get_proposal(proposal_id) is None:
+        raise HTTPException(status_code=404, detail="Evolution proposal not found")
+    return evolution_store.proposal_audit(proposal_id)
