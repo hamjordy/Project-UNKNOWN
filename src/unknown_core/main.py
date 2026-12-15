@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from . import db
 from .config import settings
 from .policy import evaluate_action
+from .intelligence import analyze_request
 from .schemas import (
     ActionProposal,
     AgentResponse,
@@ -16,6 +17,8 @@ from .schemas import (
     TaskCreate,
     TaskResponse,
     TaskStepUpdate,
+    IntelligenceRequest,
+    IntelligenceAnalysis,
 )
 
 
@@ -101,3 +104,9 @@ def update_task_step(task_id: str, step_id: str, update: TaskStepUpdate):
     if stored is None:
         raise HTTPException(status_code=404, detail="Task or step not found")
     return TaskResponse(**stored)
+
+
+@app.post("/intelligence/analyze", response_model=IntelligenceAnalysis)
+def intelligence_analyze(request: IntelligenceRequest):
+    """Analyze an objective and return a proposal; never executes it."""
+    return analyze_request(request)
