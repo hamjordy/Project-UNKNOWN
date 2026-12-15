@@ -67,3 +67,19 @@ class TaskResponse(BaseModel):
     status: Literal["planned", "in_progress", "completed", "blocked"]
     steps: list[TaskStep]
     created_at: datetime
+
+
+class IntelligenceRequest(BaseModel):
+    objective: str = Field(min_length=5, max_length=1000)
+    context: str = Field(default="", max_length=3000)
+
+
+class IntelligenceAnalysis(BaseModel):
+    intent: Literal["research", "creation", "planning", "general"]
+    summary: str
+    risk_level: Literal["low", "medium", "high"]
+    risk_flags: list[str]
+    requires_human_approval: bool
+    proposed_steps: list[str]
+    execution_status: Literal["not_executed"] = "not_executed"
+    engine: str
