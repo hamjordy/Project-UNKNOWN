@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: unknown-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: unknown
+      POSTGRES_USER: unknown
+      POSTGRES_PASSWORD: change-this-local-dev-password
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - unknown_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unknown -d unknown"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  unknown_pgdata:
