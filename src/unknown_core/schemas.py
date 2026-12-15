@@ -102,3 +102,23 @@ class AIGenerateResponse(BaseModel):
     model: str
     output: str
     execution_status: Literal["not_executed"] = "not_executed"
+
+
+class MemoryCreate(BaseModel):
+    category: str = Field(min_length=1, max_length=80)
+    title: str = Field(min_length=1, max_length=160)
+    content: str = Field(min_length=1, max_length=10000)
+    source: str = Field(min_length=1, max_length=300)
+    trust_level: Literal["user_provided", "observed", "generated", "external"] = "user_provided"
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+class MemoryResponse(BaseModel):
+    memory_id: str
+    category: str
+    title: str
+    content: str
+    source: str
+    trust_level: Literal["user_provided", "observed", "generated", "external"]
+    tags: list[str]
+    created_at: datetime
