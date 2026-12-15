@@ -8,13 +8,14 @@ from .config import settings
 from .policy import evaluate_action
 from .schemas import (
     ActionProposal,
+    AgentResponse,
     EventCreate,
     EventResponse,
     HealthResponse,
     PolicyDecision,
-    AgentResponse,
     TaskCreate,
     TaskResponse,
+    TaskStepUpdate,
 )
 
 
@@ -26,7 +27,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="PROJECT UNKNOWN — Core API",
-    description="Local-first foundation API. Phase 1 does not execute proposed actions.",
+    description="Local-first foundation API. Proposed actions are not executed.",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -62,12 +63,12 @@ AGENTS = [
 
 
 def _build_plan(objective: str, context: str) -> list[dict]:
-    # Deterministic, auditable starter planner. No model output is executed.
+    # Deterministic and auditable: no model output or generated code is executed.
     return [
         {"step_id": "understand", "title": "Doel begrijpen", "description": "Leg doel, context en ontbrekende informatie vast.", "status": "pending"},
         {"step_id": "decompose", "title": "Werk opdelen", "description": "Maak een controleerbare lijst van deelproblemen en afhankelijkheden.", "status": "pending"},
         {"step_id": "risk_review", "title": "Risico- en beleidscontrole", "description": "Controleer bevoegdheden, externe effecten en benodigde menselijke goedkeuring.", "status": "pending"},
-        {"step_id": "proposal", "title": "Voorstel voorbereiden", "description": "Lever een uitvoerbaar voorstel op ter beoordeling; voer niets extern uit.", "status": "pending"},
+        {"step_id": "proposal", "title": "Voorstel voorbereiden", "description": "Lever een voorstel op ter beoordeling; voer niets extern uit.", "status": "pending"},
     ]
 
 
@@ -79,8 +80,7 @@ def list_agents():
 @app.post("/tasks", response_model=TaskResponse)
 def create_task(task: TaskCreate):
     task_id = str(uuid4())
-    steps = _build_plan(task.objective, task.context)
-    stored = db.create_task(task_id, task.objective, steps)
+    stored = db.create_task(task_id, task.objective, _build_plan(task.objective, task.context))
     return TaskResponse(**stored)
 
 
@@ -89,4 +89,15 @@ def read_task(task_id: str):
     stored = db.get_task(task_id)
     if stored is None:
         raise HTTPException(status_code=404, detail="Task not found")
+    return TaskResponse(**stored)
+
+
+@app.patch("/tasks/{task_id}/steps/{step_id}", response_model=TaskResponse)
+def update_task_step(task_id: str, step_id: str, update: TaskStepUpdate):
+    try:
+        stored = db.update_task_step(task_id, step_id, update.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Task or step not found")
     return TaskResponse(**stored)
