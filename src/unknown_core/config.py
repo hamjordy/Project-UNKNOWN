@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     database_path: str = "./data/unknown_local.db"
     cloud_database_url: str = ""
     allow_external_actions: bool = False
+    enable_local_actions: bool = False
+    workspace_path: str = "./workspace"
     ai_provider: Literal["disabled", "ollama", "openai_compatible"] = "disabled"
     ai_base_url: str = "http://127.0.0.1:11434"
     ai_model: str = "llama3.2"
