@@ -9,7 +9,7 @@ from .schemas import IntelligenceAnalysis, IntelligenceRequest
 
 _RISK_TERMS = {
     "external_communication": ("email", "mail", "bericht sturen", "dm sturen", "posten", "publiceren"),
-    "financial": ("betalen", "kopen", "bestellen", "overmaken", "investeren"),
+    "financial": ("betalen", "koop", "kopen", "koopt", "kopen", "bestel", "bestellen", "overmaken", "investeren", "aanschaffen"),
     "destructive": ("verwijderen", "wissen", "formatteren", "delete", "destroy"),
     "privileged": ("administrator", "adminrechten", "systeeminstellingen", "registry"),
     "personal_data": ("wachtwoord", "persoonsgegevens", "medische gegevens", "accountgegevens"),
