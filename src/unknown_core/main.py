@@ -19,7 +19,11 @@ from .schemas import (
     TaskStepUpdate,
     IntelligenceRequest,
     IntelligenceAnalysis,
+    AIProviderStatus,
+    AIGenerateRequest,
+    AIGenerateResponse,
 )
+from .providers import provider, ProviderNotConfigured
 
 
 @asynccontextmanager
@@ -104,6 +108,25 @@ def update_task_step(task_id: str, step_id: str, update: TaskStepUpdate):
     if stored is None:
         raise HTTPException(status_code=404, detail="Task or step not found")
     return TaskResponse(**stored)
+
+
+@app.get("/ai/provider", response_model=AIProviderStatus)
+def ai_provider_status():
+    info = provider.info()
+    return AIProviderStatus(provider=info.provider, configured=info.configured, model=info.model, base_url=info.base_url)
+
+
+@app.post("/ai/generate", response_model=AIGenerateResponse)
+async def ai_generate(request: AIGenerateRequest):
+    """Generate text only. Returned model content is never executed."""
+    info = provider.info()
+    try:
+        output = await provider.generate(request.prompt)
+    except ProviderNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="AI provider request failed") from exc
+    return AIGenerateResponse(provider=info.provider, model=info.model, output=output)
 
 
 @app.post("/intelligence/analyze", response_model=IntelligenceAnalysis)
