@@ -83,3 +83,22 @@ class IntelligenceAnalysis(BaseModel):
     proposed_steps: list[str]
     execution_status: Literal["not_executed"] = "not_executed"
     engine: str
+
+
+class AIProviderStatus(BaseModel):
+    provider: Literal["disabled", "ollama", "openai_compatible"]
+    configured: bool
+    model: str
+    base_url: str
+    execution_status: Literal["not_executed"] = "not_executed"
+
+
+class AIGenerateRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=8000)
+
+
+class AIGenerateResponse(BaseModel):
+    provider: str
+    model: str
+    output: str
+    execution_status: Literal["not_executed"] = "not_executed"
