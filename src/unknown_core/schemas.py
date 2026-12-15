@@ -57,9 +57,13 @@ class TaskStep(BaseModel):
     status: Literal["pending", "in_progress", "completed", "blocked"] = "pending"
 
 
+class TaskStepUpdate(BaseModel):
+    status: Literal["pending", "in_progress", "completed", "blocked"]
+
+
 class TaskResponse(BaseModel):
     task_id: str
     objective: str
-    status: Literal["planned", "awaiting_review"] = "planned"
+    status: Literal["planned", "in_progress", "completed", "blocked"]
     steps: list[TaskStep]
     created_at: datetime
