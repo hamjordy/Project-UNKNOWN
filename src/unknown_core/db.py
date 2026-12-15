@@ -38,6 +38,16 @@ def initialize() -> None:
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS creator_drafts (
+                draft_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                purpose TEXT NOT NULL,
+                files_json TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS tasks (
                 task_id TEXT PRIMARY KEY,
                 objective TEXT NOT NULL,
