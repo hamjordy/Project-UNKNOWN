@@ -33,6 +33,9 @@ from .creator import validate_draft_files
 from .lab import validate_files as validate_lab_files
 
 from . import evolution_store
+from . import action_engine
+from .action_engine import create_proposal as create_action_proposal, review_proposal as review_action_proposal, execute_proposal as execute_action_proposal
+from .action_schemas import ActionProposalCreate, ActionReviewCreate, ActionProposalResponse
 from .evolution import create_proposal as create_evolution_proposal, evaluate as evaluate_evolution, review as review_evolution
 from .evolution_schemas import (
     EvolutionProposalCreate, EvolutionEvaluationCreate, EvolutionReviewCreate,
@@ -44,6 +47,7 @@ from .evolution_schemas import (
 async def lifespan(app: FastAPI):
     db.initialize()
     evolution_store.initialize()
+    action_engine.initialize()
     yield
 
 
@@ -260,3 +264,59 @@ def read_evolution_audit(proposal_id: str):
     if evolution_store.get_proposal(proposal_id) is None:
         raise HTTPException(status_code=404, detail="Evolution proposal not found")
     return evolution_store.proposal_audit(proposal_id)
+
+
+@app.post("/actions/proposals", response_model=ActionProposalResponse)
+def submit_action_proposal(request: ActionProposalCreate):
+    try:
+        return create_action_proposal(str(uuid4()), request.action_type, request.workspace_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/actions/proposals", response_model=list[ActionProposalResponse])
+def list_action_proposals(limit: int = 50):
+    if not 1 <= limit <= 100:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 100")
+    return action_engine.list_proposals(limit)
+
+
+@app.get("/actions/proposals/{action_id}", response_model=ActionProposalResponse)
+def read_action_proposal(action_id: str):
+    action = action_engine.get_proposal(action_id)
+    if action is None:
+        raise HTTPException(status_code=404, detail="Action proposal not found")
+    return action
+
+
+@app.post("/actions/proposals/{action_id}/review", response_model=ActionProposalResponse)
+def review_action_proposal(action_id: str, request: ActionReviewCreate):
+    try:
+        action = review_action_proposal(action_id, request.approve)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if action is None:
+        raise HTTPException(status_code=404, detail="Action proposal not found")
+    return action
+
+
+@app.post("/actions/proposals/{action_id}/execute", response_model=ActionProposalResponse)
+def execute_action(action_id: str):
+    try:
+        action = execute_action_proposal(action_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileExistsError as exc:
+        raise HTTPException(status_code=409, detail="Workspace already exists") from exc
+    if action is None:
+        raise HTTPException(status_code=404, detail="Action proposal not found")
+    return action
+
+
+@app.get("/actions/proposals/{action_id}/audit")
+def read_action_audit(action_id: str):
+    if action_engine.get_proposal(action_id) is None:
+        raise HTTPException(status_code=404, detail="Action proposal not found")
+    return action_engine.audit(action_id)
