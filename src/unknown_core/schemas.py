@@ -142,3 +142,23 @@ class CreatorDraftResponse(BaseModel):
     files: list[CreatorFile]
     status: Literal["draft"] = "draft"
     created_at: datetime
+
+
+class LabFinding(BaseModel):
+    path: str
+    severity: Literal["error", "warning"]
+    message: str
+    line: int | None = None
+
+
+class LabValidationResponse(BaseModel):
+    run_id: str
+    draft_id: str
+    result: Literal["passed", "failed"]
+    files_checked: int
+    error_count: int
+    warning_count: int
+    findings: list[LabFinding]
+    validator: str
+    execution_status: Literal["not_executed"] = "not_executed"
+    created_at: datetime
