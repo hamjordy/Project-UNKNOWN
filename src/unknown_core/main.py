@@ -26,9 +26,11 @@ from .schemas import (
     MemoryResponse,
     CreatorDraftCreate,
     CreatorDraftResponse,
+    LabValidationResponse,
 )
 from .providers import provider, ProviderNotConfigured
 from .creator import validate_draft_files
+from .lab import validate_files as validate_lab_files
 
 
 @asynccontextmanager
@@ -182,3 +184,22 @@ def read_component_draft(draft_id: str):
     if stored is None:
         raise HTTPException(status_code=404, detail="Creator draft not found")
     return CreatorDraftResponse(**stored)
+
+
+@app.post("/lab/drafts/{draft_id}/validate", response_model=LabValidationResponse)
+def validate_creator_draft(draft_id: str):
+    """Run non-executing static checks against a stored creator draft."""
+    draft = db.get_creator_draft(draft_id)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Creator draft not found")
+    result = validate_lab_files(draft["files"])
+    stored = db.create_lab_run(str(uuid4()), draft_id, result)
+    return LabValidationResponse(**stored)
+
+
+@app.get("/lab/runs/{run_id}", response_model=LabValidationResponse)
+def read_lab_run(run_id: str):
+    stored = db.get_lab_run(run_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Lab run not found")
+    return LabValidationResponse(**stored)
