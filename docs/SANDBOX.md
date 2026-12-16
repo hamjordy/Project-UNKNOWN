@@ -1,17 +1,19 @@
 # UNKNOWN LAB Sandbox — Phase 10
 
-Phase 10 introduces a fail-closed sandbox policy planner. It does **not** yet execute generated code.
+Phase 10A introduced a fail-closed Docker policy planner. Phase 10B adds a supervised runner helper, but deliberately does not expose it through the HTTP API.
 
-## Security defaults
-- Execution disabled unless explicitly enabled by the caller.
-- Container image must be pinned to an immutable SHA-256 digest.
+## Runtime controls
+- Execution is disabled unless explicitly enabled by the caller.
+- Container image must be pinned to an immutable SHA-256 digest and already present locally.
 - Container network disabled; read-only root filesystem.
-- All Linux capabilities dropped; no-new-privileges enabled.
-- Non-root UID/GID, bounded memory, CPU, PID count and temporary filesystem.
-- Draft source is mounted read-only.
-- Image pulls disabled at launch; the exact image must already exist locally.
+- All Linux capabilities dropped; no-new-privileges enabled; non-root UID/GID.
+- Bounded memory, CPU, PID count, tmpfs, host wall-clock duration and captured stdout/stderr.
+- Draft source is mounted read-only. No host credentials, home directory, Docker socket or writable application directory is mounted.
+- Docker is invoked with an argv list and shell disabled. A unique container name is assigned and forced removal is requested in a finally block; Docker --rm is a secondary cleanup mechanism.
 
-## Current limitation
-The planner returns an argument vector only. It never invokes Docker or executes user code. The API does not expose a run endpoint. A later phase must add a supervised runner with hard wall-clock timeout, output limits, container cleanup, platform checks, audit records and security tests before execution can be enabled.
+## Current limitations
+The runner is an internal Python helper only. There is no API endpoint, user interface, authentication integration, job persistence, or real Docker integration test yet. CI uses mocked processes; it does not prove that Docker or the container isolation is available or correctly configured on a user's machine.
+
+Deploy only on a trusted host with Docker configured for Linux containers. Keep execution disabled until an operator reviews the exact image digest and tests the host configuration. Remote access is not production-ready.
 
 Never expose a Docker socket or remote Docker daemon to agents. Never mount host home directories, credentials, Docker socket or writable application directories into an untrusted container.
