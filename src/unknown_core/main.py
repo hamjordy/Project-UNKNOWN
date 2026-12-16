@@ -27,10 +27,12 @@ from .schemas import (
     CreatorDraftCreate,
     CreatorDraftResponse,
     LabValidationResponse,
+    SandboxStatusResponse,
 )
 from .providers import provider, ProviderNotConfigured
 from .creator import validate_draft_files
 from .lab import validate_files as validate_lab_files
+from .sandbox_runtime import inspect_sandbox_runtime
 
 from . import evolution_store
 from . import action_engine
@@ -215,6 +217,17 @@ def read_lab_run(run_id: str):
     if stored is None:
         raise HTTPException(status_code=404, detail="Lab run not found")
     return LabValidationResponse(**stored)
+
+
+
+
+@app.get("/lab/sandbox/status", response_model=SandboxStatusResponse)
+def sandbox_runtime_status():
+    """Report runtime readiness only; this endpoint never executes draft code."""
+    return SandboxStatusResponse(**inspect_sandbox_runtime(
+        enabled=settings.enable_sandbox,
+        image=settings.sandbox_image,
+    ))
 
 
 @app.post("/evolution/proposals", response_model=EvolutionProposalResponse)
