@@ -162,3 +162,11 @@ class LabValidationResponse(BaseModel):
     validator: str
     execution_status: Literal["not_executed"] = "not_executed"
     created_at: datetime
+
+
+class SandboxStatusResponse(BaseModel):
+    status: Literal["disabled", "not_configured", "unavailable", "image_missing", "ready"]
+    enabled: bool
+    docker_available: bool
+    image_available: bool
+    detail: str
