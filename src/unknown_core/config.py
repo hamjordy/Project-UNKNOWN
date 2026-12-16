@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     allow_external_actions: bool = False
     enable_local_actions: bool = False
     workspace_path: str = "./workspace"
+    enable_sandbox: bool = False
     ai_provider: Literal["disabled", "ollama", "openai_compatible"] = "disabled"
     ai_base_url: str = "http://127.0.0.1:11434"
     ai_model: str = "llama3.2"
