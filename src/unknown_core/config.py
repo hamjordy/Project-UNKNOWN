@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     enable_local_actions: bool = False
     workspace_path: str = "./workspace"
     enable_sandbox: bool = False
+    sandbox_image: str = ""
     ai_provider: Literal["disabled", "ollama", "openai_compatible"] = "disabled"
     ai_base_url: str = "http://127.0.0.1:11434"
     ai_model: str = "llama3.2"
